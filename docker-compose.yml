@@ -95,6 +95,20 @@ services:
     networks:
       - leaderboard-network
 
+  leaderboard-service:
+    image: leaderboard-service:1.0
+    container_name: leaderboard-service
+    restart: always
+    depends_on:
+      - kafka
+      - redis
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    networks:
+      - leaderboard-network
+
 
 # ----------------------------
 # Persistent Volume
