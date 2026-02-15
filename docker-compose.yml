@@ -60,6 +60,8 @@ services:
       # Kafka listens on all interfaces
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
 
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
       # Since we only have ONE broker in dev,
       # replication factor must be 1
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
