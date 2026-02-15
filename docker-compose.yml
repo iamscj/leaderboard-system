@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+
+  # ----------------------------
+  # PostgreSQL Database
+  # ----------------------------
+  postgres:
+    image: postgres:15
+    container_name: leaderboard-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: leaderboard
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"  # Exposed for debugging from host (optional)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - leaderboard-network
+
+
+  # ----------------------------
+  # Zookeeper (Required by Kafka)
+  # ----------------------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: leaderboard-zookeeper
+    restart: always
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+    ports:
+      - "2181:2181"
+    networks:
+      - leaderboard-network
+
+
+  # ----------------------------
+  # Kafka Broker
+  # ----------------------------
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: leaderboard-kafka
+    restart: always
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"   # Exposed for debugging from host (optional)
+    environment:
+      KAFKA_BROKER_ID: 1
+
+      # Kafka connects to Zookeeper via Docker hostname
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+
+      # This is how OTHER CONTAINERS talk to Kafka
+      # Must be docker service name, not localhost
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+
+      # Kafka listens on all interfaces
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+
+      # Since we only have ONE broker in dev,
+      # replication factor must be 1
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+    networks:
+      - leaderboard-network
+
+
+  # ----------------------------
+  # Redis (For Leaderboard Storage)
+  # ----------------------------
+  redis:
+    image: redis:7
+    container_name: leaderboard-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - leaderboard-network
+
+  score-service:
+    image: score-service:1.0
+    container_name: leaderboard-score-service
+    restart: always
+    depends_on:
+      - postgres
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    networks:
+      - leaderboard-network
+
+
+# ----------------------------
+# Persistent Volume
+# ----------------------------
+volumes:
+  postgres_data:
+
+
+# ----------------------------
+# Shared Internal Network
+# ----------------------------
+networks:
+  leaderboard-network:
