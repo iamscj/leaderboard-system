@@ -12,6 +12,7 @@ spring:
         spring.json.use.type.headers: false
         spring.json.value.default.type: com.leaderboard.leaderboardservice.event.ScoreEvent
 
-  redis:
-    host: redis
-    port: 6379
+  data:
+    redis:
+      host: redis
+      port: 6379

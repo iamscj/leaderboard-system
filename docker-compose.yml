@@ -79,6 +79,11 @@ services:
     restart: always
     ports:
       - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     networks:
       - leaderboard-network
 
@@ -100,8 +105,10 @@ services:
     container_name: leaderboard-service
     restart: always
     depends_on:
-      - kafka
-      - redis
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     ports:
       - "8081:8081"
     environment:
