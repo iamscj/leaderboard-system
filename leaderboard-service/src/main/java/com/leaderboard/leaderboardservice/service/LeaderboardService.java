@@ -1,7 +1,9 @@
 package com.leaderboard.leaderboardservice.service;
 
 import com.leaderboard.leaderboardservice.dto.LeaderboardEntry;
+import com.leaderboard.leaderboardservice.event.LeaderboardUpdatedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +16,7 @@ public class LeaderboardService {
     private static final String LEADERBOARD_KEY = "leaderboard";
 
     private final RedisTemplate<String, String> redisTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     public List<LeaderboardEntry> getTop(int limit) {
 
@@ -42,5 +45,14 @@ public class LeaderboardService {
                 .reverseRank(LEADERBOARD_KEY, userId);
 
         return Optional.ofNullable(rank);
+    }
+
+    public void incrementScore(String userId, Long delta) {
+        Double newScore = redisTemplate.opsForZSet()
+                .incrementScore(LEADERBOARD_KEY, userId, delta);
+
+        eventPublisher.publishEvent(
+                new LeaderboardUpdatedEvent(userId, newScore)
+        );
     }
 }
