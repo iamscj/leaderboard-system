@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Live Leaderboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2/lib/stomp.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            padding: 30px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        table {
+            margin: 0 auto;
+            border-collapse: collapse;
+            width: 60%;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #2c3e50;
+            color: white;
+            padding: 12px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        tr {
+            transition: all 0.5s ease-in-out;
+        }
+
+        tr.highlight {
+            background-color: #ffeaa7;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        .rank {
+            font-weight: bold;
+        }
+
+        .top1 {
+            background-color: #ffd700 !important;
+        }
+
+        .top2 {
+            background-color: #c0c0c0 !important;
+        }
+
+        .top3 {
+            background-color: #cd7f32 !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>🏆 Live Leaderboard</h2>
+
+<table>
+    <thead>
+    <tr>
+        <th>Rank</th>
+        <th>User</th>
+        <th>Score</th>
+    </tr>
+    </thead>
+    <tbody id="leaderboardBody">
+    </tbody>
+</table>
+
+<script>
+
+    let previousRanks = {};
+
+    function renderLeaderboard(data) {
+        const tbody = document.getElementById("leaderboardBody");
+        tbody.innerHTML = "";
+
+        data.forEach((entry, index) => {
+
+            const row = document.createElement("tr");
+
+            // Rank starts from 1
+            const rank = index + 1;
+
+            if (rank === 1) row.classList.add("top1");
+            if (rank === 2) row.classList.add("top2");
+            if (rank === 3) row.classList.add("top3");
+
+            // Highlight if rank changed
+            if (previousRanks[entry.userId] !== undefined &&
+                previousRanks[entry.userId] !== rank) {
+
+                row.classList.add("highlight");
+
+                setTimeout(() => {
+                    row.classList.remove("highlight");
+                }, 800);
+            }
+
+            previousRanks[entry.userId] = rank;
+
+            row.innerHTML = `
+                <td class="rank">${rank}</td>
+                <td>${entry.userId}</td>
+                <td>${entry.score}</td>
+            `;
+
+            tbody.appendChild(row);
+        });
+    }
+
+    const socket = new SockJS('/ws-leaderboard');
+    const stompClient = Stomp.over(socket);
+
+    stompClient.connect({}, function () {
+
+        stompClient.subscribe('/topic/leaderboard', function (message) {
+
+            const data = JSON.parse(message.body);
+            renderLeaderboard(data);
+
+        });
+
+    });
+
+</script>
+
+</body>
+</html>
